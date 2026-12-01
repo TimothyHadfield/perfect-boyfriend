@@ -4,6 +4,8 @@ Researched 2026-10-15 from free web sources. Tim's ask: "I also want it to come 
 
 Data lives in `data/build-plan-stops.mjs` (`SEASONAL`), built into `data/plan-stops.json`. A stop only shows up in its `months`. Every seasonal stop carries the `seasonal` tag, a `source` URL and a `checked` date. The 8 older seasonal stops come from `orem-spots.json` (pumpkin patch, Hee Haw, CLAS cruises, the light displays and the Alpine Loop).
 
+**2026-12-01:** exact 2026 windows for Luminaria, Festival of Lights, Salem Pond, Riverwoods, University Place, the CLAS cruise and Sundance are in `OVERRIDE` (`season`, `closedOn`), which wins over this table.
+
 **Price** is per couple. "est." means no current price was found.
 
 | Stop | City | Months | $/couple | Hours used | Source |

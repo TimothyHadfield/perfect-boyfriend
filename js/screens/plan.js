@@ -223,7 +223,7 @@ function planView(plan, ctx) {
     <div class="pl-sum">
       <span><strong>$${plan.total}</strong> total</span><span class="pl-dot">·</span><span><strong>${plan.drive} min</strong> ${plan.driveEst ? 'est. ' : ''}driving</span>
       ${plan.over ? '<span class="pl-over">over budget</span>' : ''}
-      ${isHoliday(plan.ymd) ? '<span class="pl-over">Check holiday hours</span>' : ''}
+      ${isHoliday(plan.ymd) ? '<span class="pl-over">Holiday hours?</span>' : ''}
       ${help('For two, after card deals. Drives are road routes plus parking; "est." is a straight-line guess. Bad weather favors indoor stops.')}
       ${st.preset ? `<span class="pl-preset-tag">${esc(plan.name)}</span>` : ''}
       ${wx ? `<span class="pl-wx" aria-label="Forecast high ${wx.hi}°, low ${wx.lo}°">${ico(kind)}${wx.hi}°</span>` : ''}
