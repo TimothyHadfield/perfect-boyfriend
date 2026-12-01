@@ -10,7 +10,7 @@
 import { esc, svg, topbar, banner, help, flash } from '../ui.js';
 import {
   OREM, VIBES, TIM_PLANS, dayName, fmtTime, makePlan, planFromStops, swapStop, weekAhead, defaultDay,
-  mapsUrl, appleMapsUrl, logRows, dealLabel, stopPoint, driveTable, toMin,
+  mapsUrl, appleMapsUrl, logRows, dealLabel, isHoliday, loggedDay, ymd as dayYMD, stopPoint, driveTable, toMin,
 } from '../logic/plan.js';
 import { getForecast, badWeather, wxKind } from '../logic/weather.js';
 import { savedRow, sameStops, savedFor, shareText, buildPlanIcs, planIcsName, hhmm } from '../logic/share.js';
@@ -99,7 +99,7 @@ function opts(ctx, w) {
 function presetPlan(t, ctx, w) {
   const d = w.find((x) => x.day === t.day) || w[0];
   const p = planFromStops(t.stops.map(byId), {
-    day: t.day, month: d.month, firstAt: t.at, origin: st.origin, sscUses: ctx.S.sscUses || [], times: st.times, weather: wxFor(d.ymd),
+    day: t.day, month: d.month, firstAt: t.at, origin: st.origin, sscUses: ctx.S.sscUses || [], times: st.times, weather: wxFor(d.ymd), ymd: d.ymd,
   });
   return p && { ...p, ymd: d.ymd, name: t.name };
 }
@@ -223,6 +223,7 @@ function planView(plan, ctx) {
     <div class="pl-sum">
       <span><strong>$${plan.total}</strong> total</span><span class="pl-dot">·</span><span><strong>${plan.drive} min</strong> ${plan.driveEst ? 'est. ' : ''}driving</span>
       ${plan.over ? '<span class="pl-over">over budget</span>' : ''}
+      ${isHoliday(plan.ymd) ? '<span class="pl-over">Check holiday hours</span>' : ''}
       ${help('For two, after card deals. Drives are road routes plus parking; "est." is a straight-line guess. Bad weather favors indoor stops.')}
       ${st.preset ? `<span class="pl-preset-tag">${esc(plan.name)}</span>` : ''}
       ${wx ? `<span class="pl-wx" aria-label="Forecast high ${wx.hi}°, low ${wx.lo}°">${ico(kind)}${wx.hi}°</span>` : ''}
@@ -427,7 +428,7 @@ export default {
       const plan = currentPlan(ctx, w);
       if (!plan) return;
       if (!ctx.S.info.uid) { flash('Not connected yet.'); return; }
-      const rows = logRows(plan, plan.ymd);
+      const rows = logRows(plan, loggedDay(plan.ymd, dayYMD(new Date())));
       try {
         const id = ctx.backend.newListId('dateLog');
         st.mine.add(id);

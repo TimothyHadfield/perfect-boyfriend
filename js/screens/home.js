@@ -5,11 +5,12 @@
 import { esc, svg, topbar, banner, openEditor, closeEditor, editorHead, flash } from '../ui.js';
 import { todayLocal, upcoming, shortDate, parseYMD, countdownLabel } from '../logic/dates.js';
 import { holidayPrefs, upcomingHolidays } from '../logic/holidays.js';
+import { loggedDraft } from '../logic/share.js';
 import { latestEntry, milestones, planRows } from '../logic/home.js';
 import { suggest } from '../logic/suggest.js';
 import { SECTIONS, newId } from '../logic/profile.js';
 import { KINDS, TEXT_MAX, tomorrowYMD, checkCapture, giftIdeaRow, followUpRow, profileItem } from '../logic/capture.js';
-import { dateRow, typeName, bindDateTaps, openDateEditor } from './dates.js';
+import { dateRow, typeName, bindDateTaps, openDateEditor, openPastEditor } from './dates.js';
 
 let ideaOffset = 0;
 let capKind = 'gift';
@@ -35,14 +36,14 @@ const comingRow = (x) => (x.plan ? planRow(x) : dateRow(x));
 
 // The one suggestion: taps open its screen, or show the next nudge. A due follow-up gets Done.
 function suggestCard(S, today) {
-  const s = suggest({ today, dates: S.dates, giftReminders: S.giftReminders, dateLog: S.dateLog, cycles: S.cycles, profile: S.profile, followUps: S.followUps }, ideaOffset);
+  const s = suggest({ today, dates: S.dates, giftReminders: S.giftReminders, dateLog: S.dateLog, cycles: S.cycles, profile: S.profile, followUps: S.followUps, savedPlans: S.savedPlans }, ideaOffset);
   const inner = `<span class="card-label">${esc(s.label)}</span><span class="card-idea">${esc(s.text)}</span>`;
   let main, link = '';
   if (s.done) {
     main = `<div class="sugg-main">${inner}</div>`;
     link = `<button class="sugg-link" data-fu-done="${esc(s.done)}">Done</button>`;
   } else {
-    main = s.go
+    main = s.rate ? `<button class="sugg-main" data-rate-plan="${esc(s.rate)}">${inner}</button>` : s.go
       ? `<a class="sugg-main" href="#/${esc(s.go)}">${inner}</a>`
       : `<button class="sugg-main" data-next-idea>${inner}</button>`;
     if (s.link) link = `<a class="sugg-link" href="#/${esc(s.link[0])}">${esc(s.link[1])}</a>`;
@@ -114,6 +115,15 @@ function markDone(ctx, id) {
   try { ctx.backend.saveListItem('followUps', row); flash('Done'); } catch (err) { flash(ctx.backend.friendlyError(err)); }
 }
 
+// Yesterday's saved plan -> the Past-date sheet, filled in. Saving also marks the card deals it used.
+function ratePlan(ctx, id) {
+  const row = (ctx.S.savedPlans || []).find((x) => x.id === id);
+  if (!row) return;
+  openPastEditor(ctx, null, loggedDraft(row), (item) => {
+    for (const s of row.stops) if (s.dealId) ctx.backend.saveListItem('sscUses', { id: ctx.backend.newListId('sscUses'), dealId: s.dealId, date: item.date });
+  });
+}
+
 function render({ S }) {
   const today = todayLocal();
   const holidays = upcomingHolidays(today, holidayPrefs(S.settings.holidays))
@@ -160,6 +170,8 @@ export default {
     root.addEventListener('click', (e) => {
       if (e.target.closest('[data-next-idea]')) { ideaOffset++; ctx.render(); return; }
       if (e.target.closest('[data-capture]')) { openCapture(ctx); return; }
+      const rate = e.target.closest('[data-rate-plan]');
+      if (rate) { ratePlan(ctx, rate.dataset.ratePlan); return; }
       const done = e.target.closest('[data-fu-done]');
       if (done) markDone(ctx, done.dataset.fuDone);
     });

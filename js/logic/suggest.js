@@ -3,6 +3,7 @@
 //   0b. a follow-up due today or overdue     -> its text, with a Done tap (done: follow-up id)
 //   1. birthday / anniversary within 14 days -> Plan (+ Gifts link)
 //   2. gift reminder due today or tomorrow   -> Gifts
+//   2b. a saved plan from the last 3 days, not logged -> rate it (rate: saved plan id)
 //   3. no date logged in more than 10 days   -> Plan
 //   4. her period, or the PMS days before it -> Cycle (natural mode only)
 //   5. otherwise a little-things nudge, or the weekly check-in question
@@ -13,6 +14,7 @@ import { cycleStatus } from './cycle.js';
 import { daysSinceLatest } from './home.js';
 import { nudgeFor } from './nudges.js';
 import { dueFollowUp } from './capture.js';
+import { planToRate } from './share.js';
 
 export const EVENT_DAYS = 14;
 export const GAP_DAYS = 10;
@@ -20,7 +22,7 @@ export const URGENT_DAYS = 3;
 
 const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `${n} days`);
 
-export function suggest({ today, dates, giftReminders, dateLog, cycles, profile, followUps } = {}, offset = 0) {
+export function suggest({ today, dates, giftReminders, dateLog, cycles, profile, followUps, savedPlans } = {}, offset = 0) {
   const ev = upcoming(dates, today).find((x) => (x.type === 'birthday' || x.type === 'anniversary') && x.days <= EVENT_DAYS);
   const event = ev && {
     kind: 'event', label: ev.type === 'birthday' ? 'Birthday soon' : 'Anniversary soon',
@@ -44,6 +46,9 @@ export function suggest({ today, dates, giftReminders, dateLog, cycles, profile,
       go: 'gifts',
     };
   }
+
+  const past = planToRate(savedPlans, dateLog, today);
+  if (past) return { kind: 'rate', label: 'How was it?', text: past.title || 'Your date', rate: past.id };
 
   const gap = daysSinceLatest(dateLog, today);
   if (gap !== null && gap > GAP_DAYS) {

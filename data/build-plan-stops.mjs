@@ -94,17 +94,19 @@ const PICKS = new Set(['classic-fun-center-orem', 'redline-racing', 'stadium-cin
   'milkshake-factory-pg', 'daylight-donuts', 'jersey-mikes-orem', 'ticket-to-ride-home']);
 
 /* ---------- per-stop fixes ---------- */
+const HOLIDAY_GUIDE = 'https://www.utahsadventurefamily.com/40-holiday-activities-to-enjoy-over-thanksgiving-break-in-utah/';
 const OVERRIDE = {
   // moa.byu.edu/plan-your-visit-hours (checked 2026-10-15): Mon/Thu/Fri 10-9, Tue/Wed/Sat 10-6, Sun closed.
   'byu-museum-of-art': { days: [1, 2, 3, 4, 5, 6], open: T(10), close: T(21), closeByDay: { 2: T(18), 3: T(18), 6: T(18) } },
   'tippin-point-country-dance': { short: "Tippin' Point", slots: { 3: T(20, 30), 6: T(20, 30) }, mins: 180, close: T(24, 30) },
   'marnells-country-dance': { short: "Marnell's", slots: { 1: T(20), 4: T(21) }, mins: 150, close: T(24) },
   'salsa-chocolate': { short: 'Salsa Chocolate', slots: { 4: T(21) }, mins: 150, close: T(25) },
-  'the-rift-provo': { short: 'The Rift', days: [1], mins: 60, note: 'Tim: Mondays only (free for two)' },
+  'the-rift-provo': { short: 'The Rift', days: [1], mins: 60, open: T(14), close: T(20),   // kithfusion.com/tickets 2026-12-01: M-Th 2-8pm
+    note: 'Tim: Mondays only (free for two)' },
   'the-ruth-theater': { short: 'The Ruth', slots: { 1: T(19, 30), 2: T(19, 30), 3: T(19, 30), 4: T(19, 30), 5: T(19, 30), 6: T(19, 30) }, mins: 150, close: T(23) },
-  'color-me-mine-provo': { short: 'Color Me Mine', mins: 90 },
+  'color-me-mine-provo': { short: 'Color Me Mine', mins: 90, close: T(21), closeByDay: { 5: T(22), 6: T(22) } },
   'classic-fun-center-orem': { short: 'Classic Fun Center', close: T(22) },
-  'escapes-in-time': { short: 'Escapes in Time', mins: 75 },
+  'escapes-in-time': { short: 'Escapes in Time', mins: 75, open: T(16), openByDay: { 5: T(12), 6: T(10, 30) }, close: T(22), closeByDay: { 5: T(23), 6: T(23) } },
   'peaks-ice-arena': { short: 'Peaks Ice Arena', mins: 75, close: T(21, 30) },
   'scera-center': { mins: 120 },
   'dry-bar-comedy': { auto: false },
@@ -115,11 +117,34 @@ const OVERRIDE = {
   'the-pumpkin-patch-orem': { months: [9, 10] },
   'hee-haw-farms': { months: [9, 10, 11] },
   'clas-halloween-cruise': { months: [9, 10], slots: { 1: T(20), 2: T(20), 3: T(20), 4: T(20), 5: T(20), 6: T(20) }, mins: 60 },
-  'clas-christmas-cruise': { months: [12], slots: { 1: T(20), 2: T(20), 3: T(20), 4: T(20), 5: T(20), 6: T(20) }, mins: 60 },
+  'clas-christmas-cruise': { season: ['12-01', '12-30'], closedOn: ['12-24', '12-25'], checked: '2026-12-01', months: [12], slots: { 1: T(20), 2: T(20), 3: T(20), 4: T(20), 5: T(20), 6: T(20) }, mins: 60 },
   'orem-lights-on': { months: [12] },
-  'riverwoods-christmas-lights': { months: [11, 12] },
-  'university-place-holiday-lights': { months: [11, 12] },
-  'bridal-veil-falls': { note: 'Under construction until about Sep 2027' },
+  'riverwoods-christmas-lights': { months: [11, 12, 1], season: ['11-19', '01-02'], source: HOLIDAY_GUIDE, checked: '2026-12-01' },
+  'university-place-holiday-lights': { months: [11, 12, 1], season: ['11-16', '01-02'], source: HOLIDAY_GUIDE, checked: '2026-12-01' },
+  // Season windows ['MM-DD', 'MM-DD'] (may wrap the year) narrow `months`; closedOn = single days off. Read 2026-12-01.
+  'luminaria-thanksgiving-point': { season: ['11-12', '01-09'], closedOn: ['12-24', '12-25'], checked: '2026-12-01' },
+  'spanish-fork-festival-of-lights': { months: [11, 12, 1], season: ['11-26', '01-01'], priceNote: '$10 per car online, plus fees', note: 'Canyon View Park. Nov 26-Jan 1. Online tickets only, none at the gate', source: 'https://www.spanishfork.gov/events/fol/index.php', checked: '2026-12-01' },
+  'pond-town-christmas-salem': { months: [11, 12, 1], season: ['11-28', '01-01'], note: 'Nov 28-Jan 1, 5:30-11pm; walk or drive the loop', source: HOLIDAY_GUIDE, checked: '2026-12-01' },
+  'sundance-nordic-snowshoe': { season: ['12-04', '03-31'], source: 'https://www.sundanceresort.com/activities/nordic-skiing-snowshoeing/', checked: '2026-12-01' },   // resort opening day Dec 4
+  // Hours on each place's own page, read 2026-12-01.
+  'bubbakoos-orem': { openByDay: { 0: T(11) } },
+  'culvers-orem': { open: T(9), openByDay: { 0: T(8, 30) }, close: T(23), closeByDay: { 0: T(22, 30) } },
+  'jcws-provo': { days: MON_SAT, close: T(22), closeByDay: { 5: T(23), 6: T(23) } },
+  'shirleys-bakery': { close: T(19) },
+  'crumbl-orem': { close: T(22), closeByDay: { 5: T(23), 6: T(23) } },
+  'nothing-bundt-cakes-orem': { open: T(9), close: T(19, 30) },
+  'mrs-cavanaughs-orem': { days: MON_SAT },
+  'cinnabon-up': { days: ALL, openByDay: { 0: T(12) }, closeByDay: { 0: T(18) } },
+  'bahama-bucks-provo': { days: MON_SAT, open: T(12), close: T(22, 30), closeByDay: { 5: T(23), 6: T(23) } },
+  // Thu-Sun also open 7-11pm: the evening window is the one dates use.
+  'apothecoffee': { days: [0, 1, 2, 4, 5, 6], open: T(7), openByDay: { 0: T(19), 4: T(19), 5: T(19), 6: T(19) }, close: T(16), closeByDay: { 0: T(23), 4: T(23), 5: T(23), 6: T(23) } },
+  'jj-coffee-orem': { openByDay: { 0: T(8), 6: T(8) } },
+  'provo-beach': { days: MON_SAT, open: T(15), openByDay: { 6: T(11) }, close: T(21), closeByDay: { 5: T(22), 6: T(22) } },
+  'orem-public-library': { closeByDay: { 6: T(18) } },
+  'bean-museum': { closeByDay: { 6: T(17) } },
+  'holy-taco-orem': { days: MON_SAT, close: T(21), closeByDay: { 5: T(24), 6: T(24) } },   // atmosfy.io listing
+  'miracle-bowl': { close: T(23), closeByDay: { 5: T(24), 6: T(24) } },
+  'bridal-veil-falls': { auto: false, note: 'Under construction until about Sep 2027' },
   'jersey-mikes-orem': { short: "Jersey Mike's" },
   'bobbys-burgers-orem': { short: "Bobby's Burgers" },
   'burgers-supreme-provo': { short: 'Burgers Supreme' },
@@ -234,7 +259,7 @@ function bringWear(s) {
   if (/utah-grizzlies|uvu-athletics/.test(id)) wear = 'Team colors';
   if (tags.includes('sledding')) { bring.add('Sled'); bring.add('Gloves'); wear = 'Snow clothes'; }
   if (tags.includes('snow') && !tags.includes('sledding')) { bring.add('Gloves'); wear = 'Warm layers'; }
-  if (/haunted-forest|luminaria|tulip-festival|timpanogos-cave/.test(id)) bring.add('Tickets');
+  if (/haunted-forest|luminaria|festival-of-lights|tulip-festival|timpanogos-cave/.test(id)) bring.add('Tickets');
   if (/outdoor-movie/.test(id)) bring.add('Blanket');
   if (/high-country-tubing/.test(id)) { bring.add('Swimsuit'); bring.add('Water shoes'); bring.add('Sunscreen'); }
   if (/festival-of-colors/.test(id)) wear = 'Old white clothes';

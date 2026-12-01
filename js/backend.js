@@ -12,6 +12,37 @@ import { FIREBASE_CONFIG } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
+// Data sets that have really arrived for this user. Offline with nothing cached, Firestore reports an empty
+// set it never read; that doesn't count (a backup made from it would silently be missing everything).
+const loadedLists = new Set();
+export const listsLoaded = () => ['dates', ...LISTS].every((n) => loadedLists.has(n));
+
+// onSnapshot for a collection. Metadata-only snapshots just confirm a set; they don't redraw.
+function watchCol(name, cb, onErr) {
+  const c = needUser();
+  const uid = user.uid;
+  let first = true;
+  return c.fs.onSnapshot(c.fs.collection(c.db, 'users', uid, name), { includeMetadataChanges: true }, (snap) => {
+    if (user && user.uid === uid && !(snap.empty && snap.metadata.fromCache)) loadedLists.add(name);
+    if (!first && !snap.docChanges().length) return;
+    first = false;
+    cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, onErr);
+}
+
+// Everything restore compares against, read from the server: a partial offline copy would let
+// old backup rows overwrite newer ones. Rejects offline.
+export async function readAll() {
+  const c = needUser();
+  const base = [c.db, 'users', user.uid];
+  const col = async (n) => (await c.fs.getDocsFromServer(c.fs.collection(...base, n))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const out = {};
+  for (const n of ['dates', ...LISTS]) out[n] = await col(n);
+  const p = await c.fs.getDocFromServer(c.fs.doc(...base, 'profile', 'main'));
+  out.profile = p.exists() && Array.isArray(p.data().items) ? p.data().items : [];
+  return out;
+}
+
 let ctx = null;          // { db, authClient, fs, auth }
 let ctxPromise = null;
 let user = null;
@@ -90,6 +121,15 @@ function ensureAnon(c) {
   return anonPending;
 }
 
+// The app was opened with no signal: try again when it's back.
+function retryOnline() {
+  if (user || state.status !== 'error') return;
+  state = { status: 'connecting', error: null };
+  emit();
+  if (ctx) ensureAnon(ctx); else start();
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', retryOnline);
+
 // Start up: connect, then follow the signed-in user. With nobody signed in,
 // take an anonymous account (also after sign-out).
 export async function start() {
@@ -101,6 +141,7 @@ export async function start() {
     return;
   }
   c.auth.onAuthStateChanged(c.authClient, (u) => {
+    if (!u || !user || u.uid !== user.uid) loadedLists.clear();
     user = u;
     if (u) {
       state = { status: 'ready', error: null };
@@ -126,11 +167,7 @@ function needUser() {
 
 // Calls cb(list) now and on every change. Returns an unsubscribe function.
 export function watchDates(cb, onErr) {
-  const c = needUser();
-  const col = c.fs.collection(c.db, 'users', user.uid, 'dates');
-  return c.fs.onSnapshot(col, (snap) => {
-    cb(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-  }, (err) => { setError(err); if (onErr) onErr(err); });
+  return watchCol('dates', cb, (err) => { setError(err); if (onErr) onErr(err); });
 }
 
 export function newDateId() {
@@ -164,9 +201,17 @@ export function deleteDate(id) {
 export function watchProfile(cb, onErr) {
   const c = needUser();
   const ref = c.fs.doc(c.db, 'users', user.uid, 'profile', 'main');
-  return c.fs.onSnapshot(ref, (snap) => {
+  let shown = null;
+  return c.fs.onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
+    // Offline with nothing cached, Firestore reports an empty document it never read. The profile is saved as
+    // one whole list, so treating that as loaded would let the next save wipe the real one.
+    if (!snap.exists() && snap.metadata && snap.metadata.fromCache) return;
     const data = snap.exists() ? snap.data() : {};
-    cb(Array.isArray(data.items) ? data.items : []);
+    const items = Array.isArray(data.items) ? data.items : [];
+    const key = JSON.stringify(items);
+    if (key === shown) return;   // only the sync state changed
+    shown = key;
+    cb(items);
   }, (err) => { setError(err); if (onErr) onErr(err); });
 }
 
@@ -218,10 +263,7 @@ function checkList(name) {
 // A read failure here stays quiet (it must not cover Home with an error).
 export function watchList(name, cb) {
   checkList(name);
-  const c = needUser();
-  const col = c.fs.collection(c.db, 'users', user.uid, name);
-  return c.fs.onSnapshot(col, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-    (err) => console.warn('[backend] ' + name, err && err.code));
+  return watchCol(name, cb, (err) => console.warn('[backend] ' + name, err && err.code));
 }
 
 export function newListId(name) {
@@ -270,6 +312,7 @@ export async function signUp(email, password) {
 export async function signIn(email, password) {
   const c = await connect();
   const res = await c.auth.signInWithEmailAndPassword(c.authClient, email, password);
+  if (!user || user.uid !== res.user.uid) loadedLists.clear();
   user = res.user;
   state = { status: 'ready', error: null };
   emit();

@@ -36,7 +36,7 @@ export function openDateEditor(ctx, id) {
   if (!S.info.uid) { flash('Not connected yet.'); return; }
   let newIdValue;
   try { newIdValue = existing ? existing.id : backend.newDateId(); } catch (err) { flash(backend.friendlyError(err)); return; }
-  const d = existing || { id: newIdValue, title: '', date: '', type: 'birthday', yearly: true, notes: '' };
+  const d = existing || (draft && { id: newId, ...draft }) || { id: newIdValue, title: '', date: '', type: 'birthday', yearly: true, notes: '' };
   openEditor(`${editorHead(existing ? 'Edit date' : 'New date')}
     <form class="form" id="ed-form">
       <label class="field"><span>Title</span><input id="ed-title" maxlength="200" placeholder="Her birthday" value="${esc(d.title)}" required></label>
@@ -142,7 +142,8 @@ function rateSeg(value) {
 }
 
 // Edit a logged date (rating, note, delete) or add one by hand. Keeps every field Plan wrote.
-function openPastEditor(ctx, id) {
+// draft = a new row already filled in (Home's "How was it?"); onSaved runs after a save.
+export function openPastEditor(ctx, id, draft, onSaved) {
   const { S, backend } = ctx;
   if (!S.info.uid) { flash('Not connected yet.'); return; }
   const existing = id ? (S.dateLog || []).find((x) => x.id === id) : null;
@@ -151,13 +152,13 @@ function openPastEditor(ctx, id) {
   try { newId = existing ? existing.id : backend.newListId('dateLog'); } catch (err) { flash(backend.friendlyError(err)); return; }
   const d = existing || { id: newId, title: '', date: '', cost: 0, manual: true };
   const stops = Array.isArray(d.stops) ? d.stops.filter(Boolean) : [];
-  openEditor(`${editorHead(existing ? 'Past date' : 'New past date')}
+  openEditor(`${editorHead(existing || draft ? 'Past date' : 'New past date')}
     <form class="form" id="ed-form">
       <label class="field"><span>Title</span><input id="ed-title" maxlength="200" placeholder="Picnic at the park" value="${esc(d.title)}" required></label>
       ${stops.length ? `<p class="dt-stops">${esc(stops.join(' · '))}</p>` : ''}
       <div class="dt-two">
         <label class="field"><span>Date</span><input id="ed-date" type="date" value="${esc(d.date)}" required></label>
-        <label class="field"><span>Cost</span><input id="ed-cost" inputmode="decimal" maxlength="12" placeholder="$" value="${existing && d.cost != null ? esc(d.cost) : ''}"></label>
+        <label class="field"><span>Cost</span><input id="ed-cost" inputmode="decimal" maxlength="12" placeholder="$" value="${(existing || draft) && d.cost != null ? esc(d.cost) : ''}"></label>
       </div>
       <div class="field"><span>Rating</span>${rateSeg(d.rating || '')}</div>
       <label class="field"><span>Note</span><textarea id="ed-note" rows="3" maxlength="${NOTE_MAX}" placeholder="What she liked">${esc(d.note)}</textarea></label>
@@ -183,7 +184,7 @@ function openPastEditor(ctx, id) {
       if (!parseYMD(date)) return fail('Pick a date.');
       if (Number.isNaN(cost)) return fail('Cost must be a number.');
       const item = editedRow(d, { title, date, cost, rating, note: root.querySelector('#ed-note').value });
-      try { backend.saveListItem('dateLog', item); closeEditor(); } catch (err) { fail(backend.friendlyError(err)); }
+      try { backend.saveListItem('dateLog', item); if (onSaved) onSaved(item); closeEditor(); } catch (err) { fail(backend.friendlyError(err)); }
     };
     armDelete(root.querySelector('#ed-del'), () => {
       try { backend.deleteListItem('dateLog', d.id); closeEditor(); } catch (err) { fail(backend.friendlyError(err)); }

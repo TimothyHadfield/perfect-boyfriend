@@ -253,20 +253,21 @@ export function timeline(stops, o) {
   const items = [];
   for (let i = 0; i < stops.length; i++) {
     const s = stops[i];
-    if (!stopOpen(s, o.day, month)) return null;
+    if (!stopOpen(s, o.day, month, o.ymd)) return null;
     const p = stopPoint(s, origin);
     const lg = leg(atKey, at, s, p, o);
     const drive = lg.min;
     const arrive = t + drive;
     let begin = arrive;
+    const openAt = s.openByDay && s.openByDay[o.day] != null ? s.openByDay[o.day] : s.open;
     const slot = s.slots ? s.slots[o.day] : null;
     if (slot != null) {
       if (arrive > slot + 15) return null;                  // missed the start (lessons, show)
       if (slot - arrive > MAX_WAIT) return null;
       begin = Math.max(arrive, slot);
-    } else if (s.open != null && arrive < s.open) {
-      if (s.open - arrive > MAX_WAIT) return null;
-      begin = s.open;
+    } else if (openAt != null && arrive < openAt) {
+      if (openAt - arrive > MAX_WAIT) return null;
+      begin = openAt;
     }
     const end = begin + (s.mins || 60);
     if (end > closeOf(s, month, o.day) +(slot != null ? 240 : 0)) return null;
@@ -283,7 +284,17 @@ export function timeline(stops, o) {
   return { items, total, drive, base: items.reduce((a, x) => a + (x.stop.cost || 0), 0) };
 }
 
-export function stopOpen(s, day, month) {
+// 'MM-DD' inside ['MM-DD', 'MM-DD'], which may wrap past New Year.
+export function inSeason(range, md) {
+  const [a, b] = range;
+  return a <= b ? md >= a && md <= b : md >= a || md <= b;
+}
+
+// date ('YYYY-MM-DD', optional) also checks season windows and single days off.
+export function stopOpen(s, day, month, date) {
+  const md = typeof date === 'string' ? date.slice(5) : '';
+  if (md && s.season && !inSeason(s.season, md)) return false;
+  if (md && s.closedOn && s.closedOn.includes(md)) return false;
   if (s.months && !s.months.includes(month)) return false;
   if (s.slots) return s.slots[day] != null;
   if (s.days && !s.days.includes(day)) return false;
@@ -315,7 +326,7 @@ export function eligible(all, o) {
   const origin = o.origin || OREM;
   const max = o.maxKm || MAX_KM;
   return all.filter((s) => s.auto !== false
-    && stopOpen(s, o.day, o.month)
+    && stopOpen(s, o.day, o.month, o.ymd)
     && (s.home || haversineKm(origin, s) <= (isSeasonal(s) ? Math.max(max, SEASON_KM) : max)));
 }
 
@@ -585,6 +596,17 @@ export function weekAhead(today) {
   }
   return out;
 }
+
+// Days many places close or close early (Thanksgiving = 4th Thursday of November).
+export function isHoliday(ymdStr) {
+  const md = String(ymdStr || '').slice(5);
+  if (['12-24', '12-25', '12-31', '01-01'].includes(md)) return true;
+  const m = /^(\d{4})-11-(\d\d)$/.exec(String(ymdStr || ''));
+  return !!m && +m[2] >= 22 && +m[2] <= 28 && new Date(Date.UTC(+m[1], 10, +m[2])).getUTCDay() === 4;
+}
+
+// "We did this" is about the past: a plan shown for a later day is logged as today.
+export const loggedDay = (planYmd, todayYmd) => (planYmd > todayYmd ? todayYmd : planYmd);
 
 // Default day: Friday if it's within the week (today counts), else today.
 export function defaultDay(week) {

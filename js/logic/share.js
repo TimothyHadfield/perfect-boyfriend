@@ -29,19 +29,43 @@ export function planStops(plan) {
       id: s.id, name: s.short || s.name, at: hhmm(x.start), end: hhmm(x.end),
       place: s.home ? 'Home' : [s.name, s.city, 'UT'].filter(Boolean).join(', '), home: !!s.home,
     };
-    if (x.deal) out.deal = cleanDeal(x.deal.text).slice(0, 120);
+    if (x.deal) { out.deal = cleanDeal(x.deal.text).slice(0, 120); if (x.deal.id) out.dealId = x.deal.id; }
     return out;
   });
 }
 
 export function savedRow(plan, title) {
-  const stops = planStops(plan).map(({ id, name, at, deal }) => (deal ? { id, name, at, deal } : { id, name, at }));
+  const stops = planStops(plan).map(({ id, name, at, deal, dealId }) => ({ id, name, at, ...(deal ? { deal } : {}), ...(dealId ? { dealId } : {}) }));
   const t = String(title || stops.map((s) => s.name).join(' + '));
   return {
     title: t.length > 120 ? t.slice(0, 117) + '…' : t,
     date: plan.ymd,
     at: stops.length ? stops[0].at : '18:00',
     stops, total: plan.total, driveMins: plan.drive,
+  };
+}
+
+// The newest saved plan from the last few days with no date logged on its day, or null: Home asks how it went.
+export const ASK_DAYS = 3;
+export function planToRate(rows, dateLog, today) {
+  const t = Date.UTC(today.y, today.m - 1, today.d);
+  const logged = new Set((dateLog || []).map((x) => x && x.date));
+  let best = null;
+  for (const r of rows || []) {
+    const d = r && Array.isArray(r.stops) && r.stops.length ? parseYMD(r.date) : null;
+    if (!d || logged.has(r.date)) continue;
+    const ago = Math.round((t - Date.UTC(d.y, d.m - 1, d.d)) / 86400000);
+    if (ago < 1 || ago > ASK_DAYS) continue;
+    if (!best || r.date > best.date) best = r;
+  }
+  return best;
+}
+
+// The Past-date row a saved plan becomes, before it's rated.
+export function loggedDraft(row) {
+  return {
+    title: row.title, date: row.date, cost: row.total || 0,
+    stops: row.stops.map((s) => s.name), stopIds: row.stops.map((s) => s.id),
   };
 }
 

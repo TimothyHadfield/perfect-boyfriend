@@ -34,7 +34,7 @@ function render({ S }) {
 let budgetDraft = null;
 
 function download(S, backend) {
-  if (!S.datesLoaded || !S.profileLoaded) { flash('Still loading. Try again in a second.'); return; }
+  if (!S.datesLoaded || !S.profileLoaded || !backend.listsLoaded()) { flash('Still loading. Try again in a second.'); return; }
   const data = buildBackup(S, backend.LISTS);
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
   const a = document.createElement('a');
@@ -48,30 +48,12 @@ function download(S, backend) {
   return `Saved ${n} item${n === 1 ? '' : 's'}.`;
 }
 
-// Read a list fresh (one snapshot), so restore never overwrites a row that exists
-// but hasn't reached S yet.
-function readList(backend, name) {
-  return new Promise((resolve, reject) => {
-    let stop = null, done = false;
-    const timer = setTimeout(() => { done = true; if (stop) stop(); reject(new Error('timeout')); }, 10000);
-    stop = backend.watchList(name, (list) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      setTimeout(() => stop && stop(), 0);
-      resolve(list);
-    });
-  });
-}
-
 async function restore(file, S, backend) {
   if (!S.datesLoaded || !S.profileLoaded) return 'Still loading. Try again in a second.';
   const parsed = parseBackup(await file.text());
   if (!parsed.ok) return parsed.error;
-  const current = { dates: S.dates, profile: S.profile };
-  try {
-    for (const n of backend.LISTS) current[n] = await readList(backend, n);
-  } catch (_) { return "Couldn't read your data. Try again online."; }
+  let current;
+  try { current = await backend.readAll(); } catch (_) { return "Couldn't read your data. Try again online."; }
   const plan = planRestore(parsed.data, current, backend.LISTS);
   let failed = 0;
   const put = (fn) => { try { fn(); } catch (_) { failed++; } };

@@ -54,7 +54,8 @@ function resubscribe() {
   unsub.forEach((u) => { try { u(); } catch (_) {} });
   unsub = [];
   watchingUid = uid;
-  Object.assign(S, { dates: [], profile: [], datesLoaded: false, profileLoaded: false, gifts: [], dateLog: [], settings: {} });
+  Object.assign(S, { dates: [], profile: [], datesLoaded: false, profileLoaded: false, gifts: [], dateLog: [], settings: {},
+    giftReminders: [], cycles: [], arguments: [], sscUses: [], followUps: [], savedPlans: [] });
   if (!uid) return;
   try {
     unsub.push(backend.watchDates((list) => { S.dates = list; S.datesLoaded = true; render(); }));
