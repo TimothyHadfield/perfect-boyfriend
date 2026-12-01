@@ -2,7 +2,7 @@
    Phone: controls on top, the plan below; only the timeline scrolls.
    Laptop: controls and Tim's plans on the left, the plan + a map sketch on the right. */
 
-.pl-pane { display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding-bottom: 10px; }
+.pl-pane { display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding-bottom: 22px; }   /* clears the raised Plan tab */
 .pl-side { flex: none; display: flex; flex-direction: column; gap: 8px; }
 
 /* day chips */
@@ -146,7 +146,7 @@ a.pl-name:active { color: var(--accent); }
 
 /* Laptop: controls left, plan + map sketch right. */
 @media (min-width: 860px) {
-  .pl-pane { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 0 40px; align-content: start; max-width: 1320px; height: 100%; }
+  .pl-pane { padding-bottom: 10px; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 0 40px; align-content: start; max-width: 1320px; height: 100%; }
   .pl-side { gap: 14px; }
   .pl-days button { min-height: 46px; }
   .pl-opts { grid-template-columns: 1fr 1fr; gap: 8px; }

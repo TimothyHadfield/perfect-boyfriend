@@ -28,7 +28,7 @@ test('share: savedRow follows the savedPlans contract', () => {
     ok(/^\d\d:\d\d$/.test(s.at), 'stop time ' + s.at);
     ok(typeof s.name === 'string' && s.name.length, 'stop name');
     ok(!('deal' in s) || (typeof s.deal === 'string' && s.deal.length <= 120), 'deal is a string');
-    eq(Object.keys(s).filter((k) => !['id', 'name', 'at', 'deal'].includes(k)), [], 'no extra fields');
+    eq(Object.keys(s).filter((k) => !['id', 'name', 'at', 'deal', 'dealId'].includes(k)), [], 'no extra fields');
   }
   ok(r.stops.some((s) => s.deal), 'card deals kept');
   // Default title: the stop names.

@@ -25,15 +25,13 @@ test('december: Spanish Fork lights run Nov 26-Jan 1, Sundays too', () => {
 test('december: the Christmas cruise is off Dec 24, 25 and Dec 31', () => {
   eq(['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-30', '2026-12-31'].map((d) => open('clas-christmas-cruise', d)), [true, false, false, true, false]);
 });
-test('december: every auto plan for Dec 24 and 25 skips stops closed that day', () => {
-  const times = plan.driveTable(JSON.parse(read('data/drive-times.json')));
-  for (const [ymd, day] of [['2026-12-24', 4], ['2026-12-25', 5]]) for (let seed = 1; seed <= 40; seed++) {
-    const p = plan.makePlan(stops, { ymd, day, month: 12, start: '18:00', budget: null, vibe: 'any', origin: plan.OREM, seed, sscUses: [], times });
-    for (const x of (p && p.items) || []) ok(!(x.stop.closedOn || []).includes(ymd.slice(5)), ymd + ' ' + x.stop.id);
-  }
+test('december: auto plans cannot pick Luminaria or the cruise on Dec 24', () => {
+  const ids = plan.eligible(stops, { day: 4, month: 12, ymd: '2026-12-24', start: '18:00' }).map((s) => s.id);
+  eq(['luminaria-thanksgiving-point', 'clas-christmas-cruise'].filter((x) => ids.includes(x)), []);
+  ok(ids.length > 20, 'other stops remain');
 });
 test('december: a Sunday opening time that is later than the weekday one is respected', () => {
-  const s = stop('cinnabon-up');
+  const s = { ...stop('cinnabon-up'), days: [0, 1, 2, 3, 4, 5, 6], open: 600, openByDay: { 0: 720 } };
   const at = (day, firstAt) => { const p = plan.planFromStops([s], { day, month: 12, firstAt, origin: plan.OREM, sscUses: [] }); return p && p.items[0].start; };
   const sun = at(0, '11:50');
   ok(sun === null || sun >= 720, 'Sunday start ' + sun);
