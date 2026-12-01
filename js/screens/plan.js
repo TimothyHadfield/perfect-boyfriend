@@ -199,13 +199,26 @@ function miniMap(plan) {
   const P = pts.map((p, i) => ({ ...p, x: ox + (xs[i] - minX) * sc, y: oy + (ys[i] - minY) * sc }));
   // Stops that sit nearly on top of each other: nudge the later dot and its label down so both read.
   P.forEach((p, i) => { while (P.slice(0, i).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 22)) p.y += 22; });
+  // Labels sit right of the dot (left of it near the right edge), moved up or down off other dots and labels.
+  const placed = [];
+  P.forEach((p) => {
+    if (p.start) return;
+    const w = p.label.length * 6.2, left = p.x + 14 + w > W - 4;
+    const x0 = left ? p.x - 14 - w : p.x + 14;
+    const hit = (y) => P.some((q) => q !== p && q.x > x0 - 11 && q.x < x0 + w + 11 && Math.abs(q.y + 4 - y) < 15)
+      || placed.some((b) => b.x < x0 + w && b.x + b.w > x0 && Math.abs(b.y - y) < 12);
+    const tries = [4, -14, 22, -28, 36].map((d) => p.y + d).filter((y) => y > 12 && y < H - 4);
+    const y = tries.find((v) => !hit(v)) ?? p.y + 4;
+    placed.push({ x: x0, w, y });
+    Object.assign(p, { lx: left ? p.x - 14 : p.x + 14, ly: y, anchor: left ? 'end' : 'start' });
+  });
   const line = P.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   return `<svg class="pl-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map sketch of the stops">
     <polyline points="${line}" fill="none" stroke="var(--ink-faint)" stroke-width="1.5" stroke-dasharray="4 4"/>
     ${P.map((p) => p.start
       ? `<rect x="${p.x - 5}" y="${p.y - 5}" width="10" height="10" rx="2" fill="var(--ink-soft)"/><text x="${p.x - 9}" y="${p.y + 4}" text-anchor="end" class="pl-map-t">${esc(p.label)}</text>`
       : `<circle cx="${p.x}" cy="${p.y}" r="10" fill="var(--accent)"/><text x="${p.x}" y="${p.y + 4}" text-anchor="middle" class="pl-map-n">${p.n}</text>
-         <text x="${p.x + 14}" y="${p.y + 4}" class="pl-map-t">${esc(p.label)}</text>`).join('')}
+         <text x="${p.lx}" y="${p.ly}" text-anchor="${p.anchor}" class="pl-map-t">${esc(p.label)}</text>`).join('')}
   </svg>`;
 }
 

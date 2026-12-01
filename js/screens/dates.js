@@ -36,7 +36,7 @@ export function openDateEditor(ctx, id) {
   if (!S.info.uid) { flash('Not connected yet.'); return; }
   let newIdValue;
   try { newIdValue = existing ? existing.id : backend.newDateId(); } catch (err) { flash(backend.friendlyError(err)); return; }
-  const d = existing || (draft && { id: newId, ...draft }) || { id: newIdValue, title: '', date: '', type: 'birthday', yearly: true, notes: '' };
+  const d = existing || { id: newIdValue, title: '', date: '', type: 'birthday', yearly: true, notes: '' };
   openEditor(`${editorHead(existing ? 'Edit date' : 'New date')}
     <form class="form" id="ed-form">
       <label class="field"><span>Title</span><input id="ed-title" maxlength="200" placeholder="Her birthday" value="${esc(d.title)}" required></label>
@@ -150,7 +150,7 @@ export function openPastEditor(ctx, id, draft, onSaved) {
   if (id && !existing) return;
   let newId;
   try { newId = existing ? existing.id : backend.newListId('dateLog'); } catch (err) { flash(backend.friendlyError(err)); return; }
-  const d = existing || { id: newId, title: '', date: '', cost: 0, manual: true };
+  const d = existing || (draft && { id: newId, ...draft }) || { id: newId, title: '', date: '', cost: 0, manual: true };
   const stops = Array.isArray(d.stops) ? d.stops.filter(Boolean) : [];
   openEditor(`${editorHead(existing || draft ? 'Past date' : 'New past date')}
     <form class="form" id="ed-form">
