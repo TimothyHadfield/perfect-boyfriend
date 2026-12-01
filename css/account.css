@@ -1,2 +1,4 @@
 /* Account screen styles (js/screens/account.js). */
 .acct-status { margin: 6px 0 16px; color: var(--ink-soft); }
+.acct-ask { color: var(--ink-soft); }
+.acct-head-gap { width: 48px; flex: none; }

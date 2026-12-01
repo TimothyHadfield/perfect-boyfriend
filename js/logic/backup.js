@@ -23,6 +23,13 @@ function plain(v) {
   }
   return v;
 }
+// Is there anything of the user's in here? (Account asks a guest with data before Sign in.)
+export function hasData(S, listNames) {
+  const st = S.settings || {};
+  return ['dates', 'profile', ...listNames].some((n) => Array.isArray(S[n]) && S[n].length > 0)
+    || st.monthlyBudget != null || !!st.holidays;
+}
+
 const rows = (x) => (Array.isArray(x) ? x.map(plain) : []);
 
 export function buildBackup(S, listNames, now = new Date()) {

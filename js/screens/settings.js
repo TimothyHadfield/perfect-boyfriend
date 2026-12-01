@@ -33,7 +33,7 @@ function render({ S }) {
 // What's typed in the budget box but not saved yet, so a re-render mid-typing keeps it.
 let budgetDraft = null;
 
-function download(S, backend) {
+export function download(S, backend) {
   if (!S.datesLoaded || !S.profileLoaded || !backend.listsLoaded()) { flash('Still loading. Try again in a second.'); return; }
   const data = buildBackup(S, backend.LISTS);
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));

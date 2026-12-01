@@ -5,7 +5,7 @@
 // Firestore/Auth traffic is never touched (Firestore has its own offline cache).
 // BUILD must equal js/version.js (tests/build.test.mjs). Changing it changes this file's bytes,
 // which is what makes phones install the new worker and refresh the offline copy.
-const BUILD = '2026-12-01.1';
+const BUILD = '2026-12-01.2';
 const CACHE = 'pb-' + BUILD;
 const SHELL = [
   './',
